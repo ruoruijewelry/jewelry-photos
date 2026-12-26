@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Jewelry Photos</title>
+<style>
+  :root { color-scheme: light; --ink: #222; --quiet: #666; --line: #bbb; --paper: #e4e4e2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr;
+         font: 15px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  nav { display: flex; gap: 4px; padding: 8px 12px 0; background: #f3f3f1; border-bottom: 1px solid var(--line); }
+  nav button { padding: 8px 18px; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0;
+               background: none; font: inherit; cursor: pointer; margin-bottom: -1px; }
+  nav button[aria-selected=true] { background: var(--paper); border-color: var(--line); font-weight: 600; }
+  section { min-height: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  section[hidden] { display: none; }
+  #review { padding: 0; }
+  iframe { flex: 1; border: 0; }
+  button.plain, dialog button { padding: 7px 14px; border: 1px solid #888; border-radius: 6px; background: #fff;
+               color: var(--ink); font: inherit; cursor: pointer; white-space: nowrap; }
+  button.main { background: #17692f; border-color: #17692f; color: #fff; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid #2b6cd4; outline-offset: 1px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .quiet { color: var(--quiet); }
+  #list { flex: 1; min-height: 80px; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  #list p { margin: 0; padding: 24px; color: var(--quiet); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e2e2e0; }
+  th { position: sticky; top: 0; background: #f3f3f1; }
+  td:last-child { text-align: right; }
+  td button { border: 0; background: none; color: var(--quiet); font: inherit; text-decoration: underline; cursor: pointer; }
+  .Failed, .Redo { color: #a03c00; } .Approved { color: #17692f; }
+  input, select, textarea { padding: 7px; border: 1px solid #888; border-radius: 6px; font: inherit; background: #fff; }
+  #limit { width: 80px; }
+  textarea { flex: 1; min-height: 120px; width: 100%; resize: none; }
+  label { font-weight: 600; }
+  #error { color: #a32020; }
+  dialog { max-width: 420px; border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  dialog::backdrop { background: rgb(0 0 0 / .35); }
+</style>
+<nav role="tablist">
+  <button role="tab" data-tab="photos">1. Photos</button>
+  <button role="tab" data-tab="review">2. Review <span id="waiting"></span></button>
+  <button role="tab" data-tab="settings">Settings</button>
+</nav>
+<section id="photos">
+  <div class="row">
+    <button class="plain" id="add">Add photos…</button>
+    <span class="quiet">Add photos, press Start, then check the results in the Review tab.</span>
+  </div>
+  <div id="list"></div>
+  <div class="row">
+    <label>Save approved photos in</label><span id="output" class="grow"></span>
+    <button class="plain" id="choose">Choose…</button><button class="plain" id="open">Open folder</button>
+  </div>
+  <div class="row">
+    <label for="limit">Spend at most (US$)</label><input id="limit" inputmode="decimal">
+    <span id="money" class="quiet grow"></span>
+    <button class="plain" id="billing">See OpenAI credit</button>
+  </div>
+  <div class="row">
+    <button class="plain main" id="start">Start</button><button class="plain" id="stop">Stop</button>
+    <span id="status" class="grow" role="status"></span>
+  </div>
+</section>
+<section id="review" hidden></section>
+<section id="settings" hidden>
+  <div class="row"><label for="key">OpenAI API key</label><input id="key" type="password" class="grow" autocomplete="off">
+    <button class="plain" id="savekey">Save key</button></div>
+  <span id="keystatus" class="quiet"></span>
+  <div class="row"><label for="model">AI model</label><select id="model"></select></div>
+  <label for="prompt">Instructions for the AI</label>
+  <textarea id="prompt"></textarea>
+  <div class="row"><button class="plain" id="restore">Restore original instructions</button>
+    <span class="quiet">Changes are saved as you go.</span></div>
+</section>
+<dialog id="confirm">
+  <p id="question"></p>
+  <div class="row"><button class="main" id="yes">Send photos</button><button id="no">Cancel</button></div>
+</dialog>
+<dialog id="problem"><p id="error" role="alert"></p><button id="ok">OK</button></dialog>
+<script>
+const $ = id => document.getElementById(id);
+let state = null, wasRunning = false, tab = "photos", shownList = "", reviewed = "";
+
+function openTab(name) {
+  tab = name;
+  for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-selected", button.dataset.tab === name);
+  for (const id of ["photos", "review", "settings"]) $(id).hidden = id !== name;
+  if (name === "review") loadReview();
+}
+// Load the review page again only when there are new results, to keep the user's place.
+function loadReview() {
+  const results = state.photos.filter(p => p.status === "To review").map(p => p.name + p.note).join("|");
+  if (reviewed === results && $("review").firstChild) return;
+  reviewed = results;
+  const frame = document.createElement("iframe");
+  frame.title = "Review";
+  frame.src = "/review";
+  $("review").replaceChildren(frame);
+}
+function show(next) {
+  state = next;
+  const waiting = state.photos.filter(p => p.status === "To review").length;
+  $("waiting").textContent = waiting ? `(${waiting})` : "";
+  const list = JSON.stringify([state.photos, state.running]);
+  if (list !== shownList) {
+    shownList = list;
+    drawList();
+  }
+  $("output").textContent = state.output;
+  $("money").textContent = `Spent so far: $${state.spent.toFixed(2)} of the $${state.cap.toFixed(2)} overall limit`;
+  $("keystatus").textContent = state.key;
+  $("start").disabled = state.running || !state.unfinished;
+  $("stop").disabled = !state.running || state.stopping;
+  $("add").disabled = state.running;
+  $("status").textContent = describe(waiting);
+  if (wasRunning && !state.running && waiting && tab === "photos") openTab("review");
+  wasRunning = state.running;
+}
+function describe(waiting) {
+  if (state.stopping) return "Finishing the photos already sent…";
+  if (state.running) return `Working… ${state.unfinished} still waiting.`;
+  const parts = [state.message];
+  if (state.unfinished) parts.push(`${state.unfinished} ready to start, about $${state.expected.toFixed(2)}.`);
+  if (waiting) parts.push(`${waiting} to review.`);
+  return parts.join(" ").trim();
+}
+function drawList() {
+  if (!state.photos.length) {
+    const text = document.createElement("p");
+    text.textContent = "No photos yet.";
+    return $("list").replaceChildren(text);
+  }
+  const table = document.createElement("table"), head = table.createTHead().insertRow(), body = table.createTBody();
+  for (const title of ["Photo", "Status", "Notes", ""]) {
+    const cell = document.createElement("th");
+    cell.textContent = title;
+    head.append(cell);
+  }
+  for (const photo of state.photos) {
+    const row = body.insertRow(), remove = document.createElement("button");
+    for (const text of [photo.name, photo.status, photo.note]) row.insertCell().textContent = text;
+    row.cells[1].className = photo.status;
+    remove.textContent = "Remove";
+    remove.setAttribute("aria-label", `Remove ${photo.name} from the list`);
+    remove.disabled = state.running;
+    remove.onclick = () => act("remove", { name: photo.name });
+    row.insertCell().append(remove);
+  }
+  $("list").replaceChildren(table);
+}
+async function act(action, details = {}) {
+  const reply = await fetch(`/do/${action}`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(details) });
+  const answer = await reply.json();
+  if (reply.ok) show(answer);
+  else {
+    $("error").textContent = answer.error || "Something went wrong.";
+    $("problem").showModal();
+  }
+  return reply.ok;
+}
+async function start() {
+  if (!await act("save", { limit: $("limit").value, prompt: $("prompt").value })) return;
+  if (!state.to_send) return act("start");  // only free steps are left
+  $("question").textContent = `Send ${state.to_send} photo${state.to_send === 1 ? "" : "s"} to OpenAI? This should cost about ` +
+    `$${state.expected.toFixed(2)}. It will stop before $${state.limit.replace("$", "")}, or sooner if the overall limit is reached.`;
+  $("confirm").showModal();
+}
+async function refresh() {
+  try { show(await (await fetch("/state")).json()); } catch { /* the app is closing */ }
+}
+document.querySelectorAll("[data-tab]").forEach(button => button.onclick = () => openTab(button.dataset.tab));
+$("add").onclick = () => act("add");
+$("choose").onclick = () => act("choose_output");
+$("open").onclick = () => act("open_output");
+$("billing").onclick = () => act("open_billing");
+$("start").onclick = start;
+$("stop").onclick = () => act("stop");
+$("yes").onclick = () => { $("confirm").close(); act("start"); };
+$("no").onclick = () => $("confirm").close();
+$("ok").onclick = () => $("problem").close();
+$("limit").onchange = () => act("save", { limit: $("limit").value });
+$("model").onchange = () => act("save", { model: $("model").value });
+$("prompt").onchange = () => act("save", { prompt: $("prompt").value });
+$("savekey").onclick = async () => { if (await act("save_key", { key: $("key").value })) $("key").value = ""; };
+$("restore").onclick = () => { $("prompt").value = state.default_prompt; act("save", { prompt: state.default_prompt }); };
+refresh().then(() => {
+  $("limit").value = state.limit;
+  $("prompt").value = state.prompt;
+  $("model").replaceChildren(...state.models.map(name => new Option(name, name, false, name === state.model)));
+  openTab("photos");
+  setInterval(refresh, 1000);
+});
+</script>
+</html>

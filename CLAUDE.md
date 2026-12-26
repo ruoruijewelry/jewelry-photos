@@ -4,10 +4,15 @@ Turns photos of handmade jewelry into consistent product photos on pure white wi
 improved lighting. Hundreds of photos; the user approves the results.
 
 ## Status
-Steps 1-7 of `docs/plan.md` are done. **Paused after step 7: the user wants to reassess the
-status and plan first.** Step 8 (the paid pilot) has not been started. `docs/plan.md` has the details and open issues for each step.
+Steps 1-8 of `docs/plan.md` have run. **Current focus: the desktop app** (`pipeline/app.py`),
+so the user's girlfriend can use it and report problems. The user wants to move quickly:
+fine-tuning of results waits for that feedback, so do not spend long analyzing edits.
+**Next:** put one real photo through the app (about $0.12, ask first) and try its file and
+folder pickers; so far it has only run with a fake OpenAI. Then a version for a Mac without
+this folder, if she will use her own (ask; Windows would need more changes).
 
-Spent so far: $1.12 of the $5 pilot cap (`work/spending.jsonl` has the live total).
+Spent so far: $1.93 of the $5 cap. `work/spending.jsonl` and `work/app/spending.jsonl` have
+the live totals and share the cap.
 
 ## Working with the user
 - One step at a time. The user checks the results before the next step starts.
@@ -28,6 +33,7 @@ Spent so far: $1.12 of the $5 pilot cap (`work/spending.jsonl` has the live tota
 - Photos go only to OpenAI, for editing.
 
 ## Commands
+- The app: `.venv/bin/python -m pipeline.app`, or double-click `Jewelry Photos.command`
 - Prepare photos: `.venv/bin/python -m pipeline.prepare [--from examples/before]`
 - Edit photos (**paid** with `--pay`): `.venv/bin/python -m pipeline.edit "<name>" --pay`
 - Standardize edits (free): `.venv/bin/python -m pipeline.standardize ["<name>"]`
@@ -51,6 +57,11 @@ For several paid edits, run one process per photo at the same time; each takes a
   1500 long side. `review/flagged.jpg` shows the most suspicious photos.
 - `work/decisions.json`: the user's approve, redo and reject choices. Only the review page
   writes it and `final/`; a choice counts only for the version that was shown.
+- `pipeline/app.py`, `app.html`: the app, one pywebview window that shows pages served to this
+  Mac only. Its Review tab is `review.html`. `pipeline/batch.py` runs the steps. The user
+  chose a single window over mixing browser and desktop.
+- `work/app/`: the app's own photos, laid out like `work/`, plus `choices.json` (its settings).
+  Approved photos go to the folder picked in the app, and existing files are never replaced.
 - `originals/` is for the user's full set (empty so far), `review/` for sheets to check,
   `final/` for approved photos only.
 - Photos and these folders are not in git, so they exist only on this Mac.

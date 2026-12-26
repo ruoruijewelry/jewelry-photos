@@ -8,9 +8,9 @@ Choices are kept in work/decisions.json and count only for the version that was 
 """
 
 import argparse
+import hashlib
 import json
 import math
-import shutil
 import threading
 import tomllib
 import webbrowser
@@ -64,7 +64,7 @@ class Store:
         flags = read_json(self.work / "compared" / f"{name}.json")
         entry = {"name": name, "source": source, "version": Path(source).stem, "problems": []}
         if not finished or finished["source"] != source:
-            entry["problems"].append("Not standardized yet: run pipeline.standardize")
+            entry["problems"].append("Not finished yet")
             return entry | {"ready": False, "score": 0, "spots": [], "choice": "undecided", "note": ""}
 
         with Image.open(self.root / source) as raw:
@@ -86,7 +86,7 @@ class Store:
             if "placement" in flags:
                 entry["lay_over"] = lay_over(flags["placement"], flags["center"], grow)
         else:
-            entry["problems"].append("Not checked for changes yet: run pipeline.compare")
+            entry["problems"].append("Not checked for changes, so look extra carefully.")
         decision = decisions.get(name, {})
         current = decision.get("source") == source
         return entry | {
@@ -112,17 +112,39 @@ class Store:
                 raise ValueError("unknown photo or choice")
             if not photo["ready"] or photo["source"] != source:
                 raise ValueError("this photo has a newer version; reload the page")
-            copy = self.final / f"{name}.png"
-            if choice == "approve":
-                self.final.mkdir(exist_ok=True)
-                shutil.copyfile(self.work / "standardized" / f"{name}.png", copy)
-            elif decisions.get(name, {}).get("choice") == "approve":
-                copy.unlink(missing_ok=True)  # the finished photo stays in work/standardized/
+            self.take_back(name, decisions.get(name, {}))
+            saved = self.save_approved(name) if choice == "approve" else {}
             time = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            decisions[name] = {"choice": choice, "source": source, "note": note, "time": time}
+            decisions[name] = {"choice": choice, "source": source, "note": note, "time": time, **saved}
             partial = self.work / "decisions.json.tmp"
             partial.write_text(json.dumps(decisions, indent=2))
             partial.replace(self.work / "decisions.json")
+
+    def save_approved(self, name):
+        """Copy a finished photo to the final folder without replacing anyone's file."""
+        self.final.mkdir(parents=True, exist_ok=True)
+        picture, number = (self.work / "standardized" / f"{name}.png").read_bytes(), 1
+        while True:
+            copy = self.final / (f"{name}.png" if number == 1 else f"{name} ({number}).png")
+            try:
+                with copy.open("xb") as file:
+                    file.write(picture)
+                return {"copy": str(copy), "hash": hashlib.sha256(picture).hexdigest()}
+            except FileExistsError:
+                number += 1
+
+    def take_back(self, name, decision):
+        """Remove an approved copy, unless someone has changed that file since."""
+        if decision.get("choice") != "approve":
+            return
+        copy = Path(decision.get("copy", self.final / f"{name}.png"))
+        if not copy.exists():
+            return
+        known = decision.get("hash")
+        if known is None:  # approved before hashes were kept
+            known = hashlib.sha256((self.work / "standardized" / f"{name}.png").read_bytes()).hexdigest()
+        if hashlib.sha256(copy.read_bytes()).hexdigest() == known:
+            copy.unlink()  # the finished photo stays in work/standardized/
 
     def image(self, kind, name):
         """Return the path of a photo the page may show, or None."""

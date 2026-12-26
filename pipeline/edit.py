@@ -57,6 +57,11 @@ def spent(ledger):
     return sum(json.loads(line)["usd"] for line in ledger.read_text().splitlines() if line)
 
 
+def app_spent(work):
+    """What the desktop app has spent; it keeps its own ledger."""
+    return spent(work / "app" / "spending.jsonl")
+
+
 def record(ledger, **entry):
     entry = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"), **entry}
     with ledger.open("a") as file:
@@ -129,6 +134,8 @@ def main():
     if missing:
         sys.exit(f"Not prepared yet: {', '.join(missing)}")
 
+    # The app's spending counts toward the same limit.
+    settings["budget"]["max_total_usd"] -= app_spent(work)
     limit = settings["budget"]["max_total_usd"]
     print(f"{len(args.photos)} photo(s); ${spent(work / 'spending.jsonl'):.2f} of ${limit:.2f} spent so far")
     if not args.pay:

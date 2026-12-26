@@ -1,5 +1,6 @@
 annotated-types==0.8.0
 anyio==4.16.0
+bottle==0.13.5
 h11==0.16.0
 httpcore2==2.18.2
 httpx2==2.18.2
@@ -9,8 +10,16 @@ numpy==2.5.5
 openai==3.76.1
 pillow==13.0.0
 pillow_heif==1.9.0
+proxy_tools==0.1.0
 pydantic==2.14.4
 pydantic_core==2.50.5
+pyobjc-core==13.1
+pyobjc-framework-Cocoa==13.1
+pyobjc-framework-Quartz==13.1
+pyobjc-framework-Security==13.1
+pyobjc-framework-UniformTypeIdentifiers==13.1
+pyobjc-framework-WebKit==13.1
+pywebview==6.2.1
 scipy==1.18.1
 sniffio==1.3.1
 truststore==0.10.5

@@ -19,9 +19,15 @@ Edited so far; the latest version of each uses the locked prompt unless noted:
 
 Not edited yet: Hammered Silver Amber Teardrop Earrings, Silver and Amber Drop Earrings, _MG_8382, _MG_8390, _MG_8407, _MG_8426, _MG_8439.
 
+## Current focus: the desktop app
+One window: add photos, set a spending limit, press Start, review, and only approved photos reach the chosen folder. Redo sends the reviewer's note along with the prompt. Reopening picks up where it left off without paying twice.
+- To do: a real paid photo through the app, then the girlfriend tries it and reports problems.
+- Later: a standalone app for a Mac without this folder.
+- Known gap: the change check does not notice things the AI adds. In _MG_8407 it turned the card slits into chain.
+
 ## Next
 7. **Review page:** local before/after view with zoom and approve, redo or reject buttons. Only approved photos reach `final/`.
-8. **Run the pilot:** all 11 photos through OpenAI (about $1.10 for 9: the 7 not edited yet, plus redos of _MG_8381 and _MG_8434). Compare a few with a basic Photoshop script only if the user still wants that.
+8. **Run the pilot** (edited; 7 photos still to review)**:** all 11 photos through OpenAI (about $1.10 for 9: the 7 not edited yet, plus redos of _MG_8381 and _MG_8434). Compare a few with a basic Photoshop script only if the user still wants that.
 
 ## Decision point: the user picks the method
 - Compare jewelry accuracy, appearance, cost per photo and redo rate.
