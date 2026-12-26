@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Jewelry photo review</title>
+<style>
+  :root { color-scheme: light; --ink: #222; --quiet: #666; --line: #bbb; --paper: #e4e4e2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-columns: 250px 1fr;
+         font: 15px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  nav { overflow-y: auto; border-right: 1px solid var(--line); background: #f3f3f1; }
+  nav p { margin: 14px 14px 8px; color: var(--quiet); }
+  nav button { display: block; width: 100%; padding: 9px 14px; border: 0; border-top: 1px solid #ddd;
+               background: none; text-align: left; font: inherit; cursor: pointer; }
+  nav button[aria-current=true] { background: #fff; box-shadow: inset 4px 0 #333; }
+  nav small { display: block; color: var(--quiet); }
+  nav .approve { color: #17692f; } nav .redo { color: #8a5200; } nav .reject { color: #a32020; }
+  main { min-width: 0; display: grid; grid-template-rows: auto 1fr auto; padding: 12px 16px; gap: 10px; }
+  h1 { margin: 0; font-size: 18px; }
+  #info, #spots { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; color: var(--quiet); }
+  #views { min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  figure { margin: 0; min-height: 0; display: flex; flex-direction: column; }
+  figcaption { color: var(--quiet); }
+  .view { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #aaa;
+          cursor: grab; touch-action: none; }
+  .view:active { cursor: grabbing; }
+  .canvas { position: absolute; transform-origin: 0 0; overflow: hidden; background: #ccc; }
+  .canvas img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+  .box { position: absolute; border: 2px solid #d22; pointer-events: none; }
+  .hide .box { display: none; }
+  footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  footer button, #spots button { padding: 8px 14px; border: 1px solid #888; border-radius: 6px;
+          background: #fff; color: var(--ink); font: inherit; cursor: pointer; }
+  #spots button { padding: 3px 9px; }
+  footer button[aria-pressed=true] { color: #fff; border-color: transparent; }
+  [data-choice=approve][aria-pressed=true] { background: #17692f; }
+  [data-choice=redo][aria-pressed=true] { background: #8a5200; }
+  [data-choice=reject][aria-pressed=true] { background: #a32020; }
+  input { flex: 1; min-width: 160px; padding: 8px; border: 1px solid #888; border-radius: 6px; font: inherit; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 3px solid #2b6cd4; outline-offset: 1px; }
+  #message { color: #a32020; }
+</style>
+<nav><p id="count"></p><div id="list"></div></nav>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <div id="info"></div>
+    <div id="spots"></div>
+  </header>
+  <div id="views">
+    <figure><figcaption>Your photo</figcaption><div class="view"><div class="canvas"><img id="before" alt="Your photo"></div></div></figure>
+    <figure><figcaption>Finished</figcaption><div class="view"><div class="canvas"><img id="after" alt="Finished photo"></div></div></figure>
+  </div>
+  <footer>
+    <button data-choice="approve">Approve (A)</button>
+    <button data-choice="redo">Redo (R)</button>
+    <button data-choice="reject">Reject (X)</button>
+    <input id="note" placeholder="Optional note, for example what to fix" aria-label="Note">
+    <button id="fit">Whole photo (0)</button>
+    <span id="message" role="status"></span>
+  </footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const views = [...document.querySelectorAll(".view")], canvases = [...document.querySelectorAll(".canvas")];
+const words = { approve: "Approved", redo: "Redo", reject: "Rejected", undecided: "To review" };
+let photos = [], current = 0, zoom = 1, panX = 0, panY = 0;
+
+function fitZoom() {
+  const [w, h] = photos[current].size;
+  return Math.min(views[0].clientWidth / w, views[0].clientHeight / h);
+}
+function place() {
+  for (const canvas of canvases) canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+  document.querySelectorAll(".box").forEach(box => box.style.borderWidth = 2 / zoom + "px");
+}
+function center(x, y, newZoom) {
+  zoom = newZoom;
+  panX = views[0].clientWidth / 2 - x * zoom;
+  panY = views[0].clientHeight / 2 - y * zoom;
+  place();
+}
+function fit() {
+  if (!photos[current]?.ready) return;
+  const [w, h] = photos[current].size;
+  center(w / 2, h / 2, fitZoom());
+}
+function drawList() {
+  const left = photos.filter(p => p.choice === "undecided").length;
+  $("count").textContent = photos.length ? `${left} of ${photos.length} left to review. Most suspicious first.` : "No edited photos yet.";
+  $("list").replaceChildren(...photos.map((photo, index) => {
+    const button = document.createElement("button"), state = document.createElement("small");
+    button.textContent = photo.name;
+    state.textContent = words[photo.choice];
+    state.className = photo.choice;
+    button.append(state);
+    button.setAttribute("aria-current", index === current);
+    button.onclick = () => show(index);
+    return button;
+  }));
+}
+function drawChoice() {
+  const photo = photos[current];
+  document.querySelectorAll("[data-choice]").forEach(button => {
+    button.setAttribute("aria-pressed", button.dataset.choice === photo.choice);
+    button.disabled = !photo.ready;
+  });
+}
+function show(index) {
+  current = index;
+  const photo = photos[index];
+  $("title").textContent = `${photo.name} (${photo.version})`;
+  $("message").textContent = "";
+  $("note").value = photo.note;
+  const facts = [...photo.problems];
+  if (Math.abs(photo.growth || 0) > 0.02)
+    facts.push(`The piece is ${Math.round(Math.abs(photo.growth) * 100)}% ${photo.growth > 0 ? "larger" : "smaller"} than in your photo.`);
+  if (photo.ready && photo.growth !== undefined)
+    facts.push(photo.spots.length ? "Click a flagged spot to zoom in:" : "Nothing flagged. The check can miss changes, so please still look.");
+  $("info").textContent = facts.join(" ");
+  $("spots").replaceChildren(...photo.spots.map((spot, i) => {
+    const button = document.createElement("button"), [l, t, r, b] = spot.box;
+    button.textContent = `${i + 1}. ${spot.kind}`;
+    button.onclick = () => center((l + r) / 2, (t + b) / 2,
+      Math.min(3, Math.min(views[0].clientWidth, views[0].clientHeight) / (Math.max(r - l, b - t) * 1.6)));
+    return button;
+  }));
+  document.querySelectorAll(".box").forEach(box => box.remove());
+  $("views").style.visibility = photo.ready ? "visible" : "hidden";
+  if (photo.ready) {
+    for (const canvas of canvases) {
+      canvas.style.width = photo.size[0] + "px";
+      canvas.style.height = photo.size[1] + "px";
+      for (const { box: [l, t, r, b] } of photo.spots) {
+        const box = document.createElement("div");
+        box.className = "box";
+        Object.assign(box.style, { left: l + "px", top: t + "px", width: r - l + "px", height: b - t + "px" });
+        canvas.append(box);
+      }
+    }
+    const [x, y, w, h] = photo.before, name = encodeURIComponent(photo.name), version = encodeURIComponent(photo.source);
+    Object.assign($("before").style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+    $("before").src = `/image?kind=before&name=${name}&v=${version}`;
+    $("after").src = `/image?kind=after&name=${name}&v=${version}`;
+    fit();
+  }
+  drawList();
+  drawChoice();
+}
+async function decide(choice) {
+  const photo = photos[current];
+  if (!photo?.ready) return;
+  const note = $("note").value;
+  // Pressing the chosen button again clears the choice, unless it is to save a new note.
+  if (choice === photo.choice && note === photo.note) choice = "undecided";
+  try {
+    const reply = await fetch("/decide", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: photo.name, source: photo.source, choice, note }) });
+    if (!reply.ok) throw new Error((await reply.json()).error || "not allowed");
+  } catch (error) {
+    $("message").textContent = `Not saved: ${error.message}`;
+    return;
+  }
+  photo.choice = choice;
+  photo.note = note;
+  const next = photos.findIndex((p, i) => i > current && p.choice === "undecided");
+  if (choice !== "undecided" && next >= 0 && photo === photos[current]) show(next);
+  else { drawList(); drawChoice(); }
+}
+document.querySelectorAll("[data-choice]").forEach(button => button.onclick = () => decide(button.dataset.choice));
+$("fit").onclick = fit;
+for (const view of views) {
+  view.onwheel = event => {
+    event.preventDefault();
+    const area = view.getBoundingClientRect(), x = event.clientX - area.left, y = event.clientY - area.top;
+    const next = Math.min(6, Math.max(fitZoom() * 0.8, zoom * Math.exp(-event.deltaY * 0.003)));
+    panX = x - (x - panX) * next / zoom;
+    panY = y - (y - panY) * next / zoom;
+    zoom = next;
+    place();
+  };
+  view.onpointerdown = event => view.setPointerCapture(event.pointerId);
+  view.onpointermove = event => {
+    if (!event.buttons) return;
+    panX += event.movementX;
+    panY += event.movementY;
+    place();
+  };
+}
+document.onkeydown = event => {
+  if (event.target === $("note") || event.metaKey || event.ctrlKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "a") decide("approve");
+  if (key === "r") decide("redo");
+  if (key === "x") decide("reject");
+  if (key === "0") fit();
+  if (key === "b") $("views").classList.toggle("hide");
+  if (key === "arrowdown" && current < photos.length - 1) show(current + 1);
+  if (key === "arrowup" && current > 0) show(current - 1);
+};
+window.onresize = fit;
+fetch("/photos").then(reply => reply.json()).then(list => {
+  photos = list;
+  drawList();
+  if (photos.length) show(Math.max(0, photos.findIndex(p => p.choice === "undecided")));
+});
+</script>
+</html>
