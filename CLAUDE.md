@@ -5,7 +5,9 @@ improved lighting. Hundreds of photos; the user approves the results.
 
 ## Status
 Step 1 (setup) is done. Step 2 (`pipeline/prepare.py`) is done; the user approved
-the crops. Step 3 (first paid edit) is next. The plan is in `docs/plan.md`. Work one
+the crops. Step 3 (`pipeline/edit.py`) is done; the user called the first
+edit, the cuff ring, excellent, so it is the accuracy standard. Step 4 (tune the prompt) is
+in progress. The plan is in `docs/plan.md`. Work one
 step at a time and let the user check each step before starting the next. Update this
 section as steps are finished.
 
@@ -30,7 +32,9 @@ section as steps are finished.
   API sides must be multiples of 16, so request 3008 and trim to 3000.
 - Look: pure white (255) with a subtle shadow. The model tends to return 253-254, so
   correct it in code.
-- Prompt: start from `examples/prompt.md`, adding lighting instructions.
+- Prompt: `prompt.md`, based on the user's `examples/prompt.md` plus lighting and chains.
+- Cost: 2000x2000 at high quality measured $0.117 (29 s). Larger sizes not measured yet.
+  This model's page says the Batch API is not supported, so do not plan on half price.
 - Chains: show only the chain visible in the photo, ending or fading near the top where it
   enters a card slit. Never invent extra chain.
 
@@ -49,6 +53,7 @@ section as steps are finished.
 
 ## Commands
 - Prepare photos: `.venv/bin/python -m pipeline.prepare [--from examples/before]`
+- Edit photos (**paid** with `--pay`): `.venv/bin/python -m pipeline.edit "<name>" --pay`
 - Tests: `.venv/bin/python -m unittest`
 
 ## Tools
