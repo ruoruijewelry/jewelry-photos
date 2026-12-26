@@ -22,8 +22,8 @@ other's new spending. Its cap is in its Settings; the tools' cap is in `settings
 - Ask before each paid run, giving the photos and expected cost.
 - Show results as a before/after sheet in `review/` and open it for them. Look at close-ups
   yourself first and report what changed, including small flaws.
-- Explain in plain language. Commit when the user agrees to it. Nothing has been pushed and
-  no GitHub repository exists yet; suggest a private one if it comes up.
+- Explain in plain language. Commit and push when the user agrees to it. The GitHub
+  repository, `ruoruijewelry/jewelry-photos`, is private. Push over HTTPS; SSH is not set up.
 
 ## Rules
 - **Do not alter the jewelry.** Shape, stones, texture and chain links must match the
