@@ -4,8 +4,8 @@ Turns photos of handmade jewelry into consistent product photos on pure white wi
 improved lighting. Hundreds of photos; the user approves the results.
 
 ## Status
-Steps 1-4 of `docs/plan.md` are done and approved. **Next: step 5 (standardize)**, then
-step 6 (flag changes). `docs/plan.md` has the details and open issues for each step.
+Steps 1-5 of `docs/plan.md` are done and approved. **Next: step 6 (flag changes)**, then
+step 7 (review page). `docs/plan.md` has the details and open issues for each step.
 
 Spent so far: $1.12 of the $5 pilot cap (`work/spending.jsonl` has the live total).
 
@@ -30,6 +30,7 @@ Spent so far: $1.12 of the $5 pilot cap (`work/spending.jsonl` has the live tota
 ## Commands
 - Prepare photos: `.venv/bin/python -m pipeline.prepare [--from examples/before]`
 - Edit photos (**paid** with `--pay`): `.venv/bin/python -m pipeline.edit "<name>" --pay`
+- Standardize edits (free): `.venv/bin/python -m pipeline.standardize ["<name>"]`
 - Tests: `.venv/bin/python -m unittest`
 
 For several paid edits, run one process per photo at the same time; each takes about 30 s.
@@ -42,6 +43,8 @@ For several paid edits, run one process per photo at the same time; each takes a
   it has the crop box and output size.
 - `work/edited/<name>/v1.png, v2.png, ...`: raw results, never overwritten. The `.json`
   beside each has its cost, prompt and size.
+- `work/standardized/<name>.png`: finished version of the newest edit. The `.json` beside it
+  has the source version, scale and shift.
 - `originals/` is for the user's full set (empty so far), `review/` for sheets to check,
   `final/` for approved photos only.
 - Photos and these folders are not in git, so they exist only on this Mac.
@@ -58,6 +61,8 @@ For several paid edits, run one process per photo at the same time; each takes a
   result must be trimmed.
 - Look: pure white (255) with a faint shadow close to the jewelry. Raw results have a
   253-255 background, which step 5 corrects.
+- Framing: centered, at least 10% margin, never enlarged, so small pieces fill less of the
+  frame. The user accepted this, and off-center pieces whose chains leave by two edges.
 - Prompt wording must be true of every photo. The user rejected "lying flat" because some
   pieces are propped up. The prompt follows the pose and shadow in each photo instead.
 - Chains: show only the chain visible in the photo, ending or fading near the top where it

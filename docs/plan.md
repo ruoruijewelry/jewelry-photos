@@ -8,6 +8,7 @@ We build one step at a time, and the user checks each before the next.
 2. **Prepare photos** (`pipeline/prepare.py`): rotation, Adobe RGB to sRGB, crop closer to the jewelry. All 11 pilot photos are prepared and the crops approved.
 3. **Edit a photo** (`pipeline/edit.py`): sends a photo to OpenAI, keeps every version, records cost, enforces the spending cap.
 4. **Tune the prompt** (`prompt.md`): third wording approved and locked.
+5. **Standardize** (`pipeline/standardize.py`): pure white background with the shadow kept, exact size, sRGB tag, centered with at least a 10% margin. Chains that run off an edge still reach it. Approved on the four edits below; shrinking an oversized piece is covered only by tests so far.
 
 Edited so far; the latest version of each uses the locked prompt unless noted:
 - Hammered Silver Open Cuff Ring: v2
@@ -18,12 +19,6 @@ Edited so far; the latest version of each uses the locked prompt unless noted:
 Not edited yet: Hammered Silver Amber Teardrop Earrings, Silver and Amber Drop Earrings, _MG_8382, _MG_8390, _MG_8407, _MG_8426, _MG_8439.
 
 ## Next
-5. **Standardize** (free; build and test on the edits above):
-   - Turn the 253-255 background into exact pure white while keeping the faint shadow and bright silver.
-   - Trim 3008 to 3000 and save at the exact output size, tagged sRGB.
-   - Center each piece with consistent margins.
-   - Where a chain runs off an edge, keep it touching that edge so it doesn't stop in midair.
-   - *Check: finished photos match side by side.*
 6. **Flag changes:** compare outline, proportions, stone color and detail with the prepared photo. Allow for the piece being shifted or slightly enlarged. This only prioritizes review; it can miss changes.
 7. **Review page:** local before/after view with zoom and approve, redo or reject buttons. Only approved photos reach `final/`.
 8. **Run the pilot:** all 11 photos through OpenAI (about $1 for the 8 without a locked-prompt edit). Compare a few with a basic Photoshop script only if the user still wants that.
