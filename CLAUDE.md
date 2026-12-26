@@ -4,12 +4,14 @@ Turns photos of handmade jewelry into consistent product photos on pure white wi
 improved lighting. Hundreds of photos; the user approves the results.
 
 ## Status
-Steps 1-8 of `docs/plan.md` have run. **Current focus: the desktop app** (`pipeline/app.py`),
-so the user's girlfriend can use it and report problems. The user wants to move quickly:
-fine-tuning of results waits for that feedback, so do not spend long analyzing edits.
-**Next:** put one real photo through the app (about $0.12, ask first) and try its file and
-folder pickers; so far it has only run with a fake OpenAI. Then a version for a Mac without
-this folder, if she will use her own (ask; Windows would need more changes).
+**Goal now: finish the prototype app and hand it to the user's girlfriend. She does the
+testing and reports problems.** Follow "Hand-off" in `docs/plan.md`.
+
+The app (`pipeline/app.py`) works on this Mac from this folder. The user does not want more
+test rounds, photo analysis or pilot review first. Run the automated tests, check once that
+the packaged app opens, and hand it over. Do not ask the user to test features one by one.
+Tell them plainly what is untested: no real paid photo has gone through the app, and its file
+and folder pickers have not been tried.
 
 Spent so far: $1.93 of the $5 cap. `work/spending.jsonl` and `work/app/spending.jsonl` have
 the live totals and share the cap.
