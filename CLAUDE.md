@@ -4,8 +4,8 @@ Turns photos of handmade jewelry into consistent product photos on pure white wi
 improved lighting. Hundreds of photos; the user approves the results.
 
 ## Status
-Steps 1-5 of `docs/plan.md` are done and approved. **Next: step 6 (flag changes)**, then
-step 7 (review page). `docs/plan.md` has the details and open issues for each step.
+Steps 1-6 of `docs/plan.md` are done and approved. **Next: step 7 (review page)**, then
+step 8 (run the pilot). `docs/plan.md` has the details and open issues for each step.
 
 Spent so far: $1.12 of the $5 pilot cap (`work/spending.jsonl` has the live total).
 
@@ -31,6 +31,7 @@ Spent so far: $1.12 of the $5 pilot cap (`work/spending.jsonl` has the live tota
 - Prepare photos: `.venv/bin/python -m pipeline.prepare [--from examples/before]`
 - Edit photos (**paid** with `--pay`): `.venv/bin/python -m pipeline.edit "<name>" --pay`
 - Standardize edits (free): `.venv/bin/python -m pipeline.standardize ["<name>"]`
+- Flag changes (free): `.venv/bin/python -m pipeline.compare ["<name>"]`
 - Tests: `.venv/bin/python -m unittest`
 
 For several paid edits, run one process per photo at the same time; each takes about 30 s.
@@ -45,6 +46,8 @@ For several paid edits, run one process per photo at the same time; each takes a
   beside each has its cost, prompt and size.
 - `work/standardized/<name>.png`: finished version of the newest edit. The `.json` beside it
   has the source version, scale and shift.
+- `work/compared/<name>.json, .jpg`: flagged spots, in pixels of the raw edit shrunk to a
+  1500 long side. `review/flagged.jpg` shows the most suspicious photos.
 - `originals/` is for the user's full set (empty so far), `review/` for sheets to check,
   `final/` for approved photos only.
 - Photos and these folders are not in git, so they exist only on this Mac.
@@ -72,7 +75,8 @@ For several paid edits, run one process per photo at the same time; each takes a
 - Redraws out-of-focus chain as crisp, tidy links that are not the exact originals.
 - Slightly changes tiny facets, prongs and pits, differently on each try. The user called
   the results excellent; this level of accuracy is acceptable.
-- Can shift or slightly enlarge the piece (`_MG_8434` v3).
+- Can shift or slightly enlarge the piece (`_MG_8434` v3), and extend a chain to the edge of
+  the photo (same edit). `pipeline/compare.py` flags both.
 
 ## About the photos
 - Camera files are 6240x4160 JPG in **Adobe RGB**. They have **no embedded profile**; only
