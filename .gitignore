@@ -1,0 +1,30 @@
+# Secrets: never commit
+.api_openai
+.env
+.env.*
+*.key
+
+# Photos: too large for git; back these up separately
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[wW][eE][bB][pP]
+*.[hH][eE][iI][cC]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[cC][rR][23]
+*.[pP][sS][dD]
+/originals/
+/work/
+/review/
+/final/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local
+.DS_Store
+.claude/settings.local.json
