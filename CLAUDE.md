@@ -4,7 +4,8 @@ Turns photos of handmade jewelry into consistent product photos on pure white wi
 improved lighting. Hundreds of photos; the user approves the results.
 
 ## Status
-Project scaffolding only; no pipeline code yet. The plan is in `docs/plan.md`. Work one
+Step 1 (setup) is done. No pipeline
+code yet; step 2 (prepare photos) is next. The plan is in `docs/plan.md`. Work one
 step at a time and let the user check each step before starting the next. Update this
 section as steps are finished.
 
@@ -46,4 +47,7 @@ section as steps are finished.
 
 ## Tools
 - `.claude/agents/photo-reviewer.md`: read-only before/after accuracy check.
-- macOS. System Python is 3.9; step 1 should install a current version in `.venv/`.
+- Python 3.13 in `.venv/`; run code with `.venv/bin/python`. Direct dependencies are in
+  `requirements.in`, exact versions in `requirements.txt`. Settings are in `settings.toml`.
+- Homebrew here is in `/usr/local` on an Apple silicon Mac and may build from source, which
+  is slow. Prefer prebuilt downloads. `gh` is installed.

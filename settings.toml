@@ -1,0 +1,19 @@
+# Pipeline settings. Edit these instead of the code.
+
+[model]
+name = "gpt-image-2.6-sunburst"
+quality = "high"
+
+[output]
+width = 2000
+height = 2000
+
+[folders]
+originals = "originals"
+work = "work"
+review = "review"
+final = "final"
+
+[budget]
+# Paid runs must stop before total spending passes this amount (US dollars).
+max_total_usd = 5.00
