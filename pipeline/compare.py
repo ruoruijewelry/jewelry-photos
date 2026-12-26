@@ -247,6 +247,9 @@ def compare(before, after):
     details = {
         "score": round(score, 1),
         "growth": round(growth, 4),
+        # How to lay the original over the edit; see move().
+        "placement": [round(float(v), 5) for v in placement],
+        "center": [round(float(v), 2) for v in center],
         "match": round(float(np.mean([row[3] for row in rows])), 3),
         "spots": [{"kind": k, "score": round(s, 1), "box": b} for k, s, b in spots],
     }

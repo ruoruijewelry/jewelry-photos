@@ -7,9 +7,11 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
+from scipy import ndimage
 
-from pipeline import review
+from pipeline import compare, review
 
 
 class Review(unittest.TestCase):
@@ -40,6 +42,17 @@ class Review(unittest.TestCase):
         left, _, right, _ = self.store.photos()[0]["spots"][0]["box"]
         self.assertAlmostEqual(left, -8)
         self.assertAlmostEqual(right, 3000)
+
+    def test_original_is_laid_over_the_edit(self):
+        """The page must undo exactly what compare.move does."""
+        placement, center = (0.06, 0.02, 7.0, -4.0), np.array([400.0, 300.0])
+        original = np.zeros((900, 700))
+        original[500:505, 200:205] = 1  # middle at y 502, x 202
+        moved = compare.move(original, placement, center)
+        y, x = ndimage.center_of_mass(moved)
+        a, b, c, d, e, f = review.lay_over(placement, center, 2.0)
+        self.assertAlmostEqual(a * 404 + c * 1004 + e, 2 * x, delta=0.5)
+        self.assertAlmostEqual(b * 404 + d * 1004 + f, 2 * y, delta=0.5)
 
     def test_only_approved_photos_are_in_final(self):
         self.store.decide("ring", self.source, "approve")

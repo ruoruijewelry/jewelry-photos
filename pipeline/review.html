@@ -25,7 +25,7 @@
           cursor: grab; touch-action: none; }
   .view:active { cursor: grabbing; }
   .canvas { position: absolute; transform-origin: 0 0; overflow: hidden; background: #ccc; }
-  .canvas img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+  .canvas img { position: absolute; transform-origin: 0 0; max-width: none; user-select: none; -webkit-user-drag: none; }
   .box { position: absolute; border: 2px solid #d22; pointer-events: none; }
   .hide .box { display: none; }
   footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -40,24 +40,42 @@
   button:disabled { opacity: .45; cursor: default; }
   :focus-visible { outline: 3px solid #2b6cd4; outline-offset: 1px; }
   #message { color: #a32020; }
+  .box b { position: absolute; left: 100%; top: 0; padding: 0 .35em; background: #d22; color: #fff; line-height: 1.4; }
+  #help { margin-bottom: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  #help summary { font-weight: 600; cursor: pointer; }
+  #help ol { margin: 6px 0; padding-left: 22px; }
+  #help p { margin: 6px 0 0; }
+  #spots button[aria-pressed=true] { border-color: #d22; box-shadow: inset 0 0 0 1px #d22; }
+  #explain { min-height: 1.4em; margin: 6px 0 0; }
 </style>
 <nav><p id="count"></p><div id="list"></div></nav>
 <main>
   <header>
+    <details id="help" open>
+      <summary>What to do</summary>
+      <ol>
+        <li><b>Compare the jewelry</b> in your photo (left) with the finished photo (right). The background and lighting are meant to change. The jewelry is not.</li>
+        <li><b>Look closer:</b> scroll to zoom and drag to move. Both photos move together. </li>
+        <li><b>Check the red boxes.</b> They mark parts of the jewelry that the computer thinks may have changed. Each numbered button above the photos, such as "1. Missing", belongs to the red box with the same number. Click it to zoom in on that part and see what to look for.</li>
+        <li><b>Choose a button</b> at the bottom. If something is wrong, you can type what first. The next photo opens by itself, and you can change your mind later.</li>
+      </ol>
+      <p>Some red boxes are false alarms, and the computer can miss real changes, so look over the whole piece too.</p>
+    </details>
     <h1 id="title"></h1>
     <div id="info"></div>
     <div id="spots"></div>
+    <p id="explain" role="status"></p>
   </header>
   <div id="views">
     <figure><figcaption>Your photo</figcaption><div class="view"><div class="canvas"><img id="before" alt="Your photo"></div></div></figure>
     <figure><figcaption>Finished</figcaption><div class="view"><div class="canvas"><img id="after" alt="Finished photo"></div></div></figure>
   </div>
   <footer>
-    <button data-choice="approve">Approve (A)</button>
-    <button data-choice="redo">Redo (R)</button>
-    <button data-choice="reject">Reject (X)</button>
-    <input id="note" placeholder="Optional note, for example what to fix" aria-label="Note">
-    <button id="fit">Whole photo (0)</button>
+    <button data-choice="approve"title="Copies the finished photo to the final folder">Approve: jewelry looks right (A)</button>
+    <button data-choice="redo"title="Marks the photo for another try. Nothing is sent or paid for now.">Redo: needs another try (R)</button>
+    <button data-choice="reject"title="Marks the photo as not to be used">Reject: don't use (X)</button>
+    <input id="note" placeholder="What is wrong? (optional)" aria-label="Note">
+    <button id="fit">Zoom out (0)</button>
     <span id="message" role="status"></span>
   </footer>
 </main>
@@ -65,6 +83,13 @@
 const $ = id => document.getElementById(id);
 const views = [...document.querySelectorAll(".view")], canvases = [...document.querySelectorAll(".canvas")];
 const words = { approve: "Approved", redo: "Redo", reject: "Rejected", undecided: "To review" };
+// What each kind of spot is called, and what to look for there.
+const kinds = {
+  missing: ["Missing", "Your photo has something here that the finished photo does not. It is fine if that was tape, dust, a hair or a hole in the card, or if the jewelry only shifted a little. It is a problem if part of the jewelry is gone."],
+  moved: ["Moved", "This part may not be in quite the same place. Check that it has the same shape and length, and that no chain was added."],
+  different: ["Different", "The surface may look different here. Check the texture, links, prongs and edges. Brighter light or softer reflections are fine."],
+  color: ["Color", "The stone may have a different color here. Check that it is not clearly paler, darker or a different shade."],
+};
 let photos = [], current = 0, zoom = 1, panX = 0, panY = 0;
 
 function fitZoom() {
@@ -73,7 +98,10 @@ function fitZoom() {
 }
 function place() {
   for (const canvas of canvases) canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-  document.querySelectorAll(".box").forEach(box => box.style.borderWidth = 2 / zoom + "px");
+  document.querySelectorAll(".box").forEach(box => {
+    box.style.borderWidth = 2 / zoom + "px";
+    box.style.fontSize = 13 / zoom + "px";
+  });
 }
 function center(x, y, newZoom) {
   zoom = newZoom;
@@ -88,7 +116,7 @@ function fit() {
 }
 function drawList() {
   const left = photos.filter(p => p.choice === "undecided").length;
-  $("count").textContent = photos.length ? `${left} of ${photos.length} left to review. Most suspicious first.` : "No edited photos yet.";
+  $("count").textContent = photos.length ? `${left} of ${photos.length} left to review. Photos with the most possible changes come first.` : "No edited photos yet.";
   $("list").replaceChildren(...photos.map((photo, index) => {
     const button = document.createElement("button"), state = document.createElement("small");
     button.textContent = photo.name;
@@ -112,18 +140,25 @@ function show(index) {
   const photo = photos[index];
   $("title").textContent = `${photo.name} (${photo.version})`;
   $("message").textContent = "";
+  $("explain").textContent = "";
   $("note").value = photo.note;
   const facts = [...photo.problems];
   if (Math.abs(photo.growth || 0) > 0.02)
-    facts.push(`The piece is ${Math.round(Math.abs(photo.growth) * 100)}% ${photo.growth > 0 ? "larger" : "smaller"} than in your photo.`);
+    facts.push(`The piece is ${Math.round(Math.abs(photo.growth) * 100)}% ${photo.growth > 0 ? "larger" : "smaller"} than in your photo. Both are shown at the same size here so they line up.`);
   if (photo.ready && photo.growth !== undefined)
-    facts.push(photo.spots.length ? "Click a flagged spot to zoom in:" : "Nothing flagged. The check can miss changes, so please still look.");
+    facts.push(photo.spots.length ? "These buttons label parts of the photos. Each number matches a red box below; click one to zoom in on that part:" : "The computer found nothing to check here, but it can miss changes, so please still look.");
   $("info").textContent = facts.join(" ");
   $("spots").replaceChildren(...photo.spots.map((spot, i) => {
     const button = document.createElement("button"), [l, t, r, b] = spot.box;
-    button.textContent = `${i + 1}. ${spot.kind}`;
-    button.onclick = () => center((l + r) / 2, (t + b) / 2,
-      Math.min(3, Math.min(views[0].clientWidth, views[0].clientHeight) / (Math.max(r - l, b - t) * 1.6)));
+    const [label, advice] = kinds[spot.kind];
+    button.textContent = `${i + 1}. ${label}`;
+    button.setAttribute("aria-pressed", false);
+    button.onclick = () => {
+      $("explain").textContent = advice;
+      for (const other of $("spots").children) other.setAttribute("aria-pressed", other === button);
+      center((l + r) / 2, (t + b) / 2,
+        Math.min(3, Math.min(views[0].clientWidth, views[0].clientHeight) / (Math.max(r - l, b - t) * 1.6)));
+    };
     return button;
   }));
   document.querySelectorAll(".box").forEach(box => box.remove());
@@ -132,15 +167,18 @@ function show(index) {
     for (const canvas of canvases) {
       canvas.style.width = photo.size[0] + "px";
       canvas.style.height = photo.size[1] + "px";
-      for (const { box: [l, t, r, b] } of photo.spots) {
-        const box = document.createElement("div");
+      for (const [i, { box: [l, t, r, b] }] of photo.spots.entries()) {
+        const box = document.createElement("div"), number = document.createElement("b");
+        number.textContent = i + 1;
+        box.append(number);
         box.className = "box";
         Object.assign(box.style, { left: l + "px", top: t + "px", width: r - l + "px", height: b - t + "px" });
         canvas.append(box);
       }
     }
     const [x, y, w, h] = photo.before, name = encodeURIComponent(photo.name), version = encodeURIComponent(photo.source);
-    Object.assign($("before").style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+    Object.assign($("before").style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px",
+      transform: `matrix(${photo.lay_over})` });
     $("before").src = `/image?kind=before&name=${name}&v=${version}`;
     $("after").src = `/image?kind=after&name=${name}&v=${version}`;
     fit();
@@ -200,6 +238,9 @@ document.onkeydown = event => {
   if (key === "arrowup" && current > 0) show(current - 1);
 };
 window.onresize = fit;
+// Remember whether the instructions were closed.
+$("help").open = localStorage.getItem("help") !== "closed";
+$("help").ontoggle = () => { localStorage.setItem("help", $("help").open ? "open" : "closed"); fit(); };
 fetch("/photos").then(reply => reply.json()).then(list => {
   photos = list;
   drawList();

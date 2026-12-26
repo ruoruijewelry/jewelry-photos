@@ -9,6 +9,7 @@ Choices are kept in work/decisions.json and count only for the version that was 
 
 import argparse
 import json
+import math
 import shutil
 import threading
 import tomllib
@@ -30,6 +31,20 @@ CHOICES = ("approve", "redo", "reject", "undecided")
 
 def read_json(path):
     return json.loads(path.read_text()) if path.exists() else None
+
+
+def lay_over(placement, center, grow):
+    """CSS matrix that lays the prepared photo over the edit, undoing move() in compare.py.
+
+    `grow` converts the comparison's pixels to the page's.
+    """
+    growth, turn, down, right = placement
+    cos, sin = (1 + growth) * math.cos(turn), (1 + growth) * math.sin(turn)
+    y, x = center
+    from_y, from_x = y + down, x + right
+    shift_x = x - (cos * from_x - sin * from_y)
+    shift_y = y - (sin * from_x + cos * from_y)
+    return [cos, sin, -sin, cos, shift_x * grow, shift_y * grow]
 
 
 class Store:
@@ -59,6 +74,7 @@ class Store:
         scale, (x, y) = finished["scale"], finished["moved"]
         # Where the prepared photo goes so that it lines up with the finished one.
         entry["before"] = [x, y, raw_size[0] * scale, raw_size[1] * scale]
+        entry["lay_over"] = [1, 0, 0, 1, 0, 0]
         entry["size"] = size
         spots = []
         if flags and flags["source"] == source:
@@ -67,6 +83,8 @@ class Store:
                 left, top, right, bottom = (value * grow for value in spot["box"])
                 spots.append({"kind": spot["kind"], "box": [left + x, top + y, right + x, bottom + y]})
             entry["growth"] = flags["growth"]
+            if "placement" in flags:
+                entry["lay_over"] = lay_over(flags["placement"], flags["center"], grow)
         else:
             entry["problems"].append("Not checked for changes yet: run pipeline.compare")
         decision = decisions.get(name, {})
