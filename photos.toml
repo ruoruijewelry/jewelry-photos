@@ -1,0 +1,5 @@
+# Optional settings for individual photos, by file name without the extension.
+#
+# ["_MG_8434"]
+# size = [2000, 3000]                  # output width, height
+# jewelry = [1200, 0, 2600, 5300]      # left, top, right, bottom in the upright photo

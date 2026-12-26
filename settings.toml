@@ -5,8 +5,9 @@ name = "gpt-image-2.6-sunburst"
 quality = "high"
 
 [output]
-width = 2000
-height = 2000
+# Width, height. The first shape that fits the jewelry is used, so square is preferred
+# and long necklaces get a wide or tall image. Set one photo differently in photos.toml.
+sizes = [[2000, 2000], [3000, 2000], [2000, 3000]]
 
 [folders]
 originals = "originals"

@@ -2,3 +2,4 @@ openai
 pillow
 pillow-heif
 numpy
+scipy
