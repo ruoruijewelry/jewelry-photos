@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Jewelry Photos guide</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #222; background: #fff; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 28px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 24px 0 6px; }
+  p, ol, ul { margin: 6px 0; }
+  ol, ul { padding-left: 24px; }
+  li { margin: 5px 0; }
+</style>
+<main>
+<h1>How to use Jewelry Photos</h1>
+<p>The app sends your photos to OpenAI, which gives them a white background and better light. You compare each result with your photo, and only the ones you approve are saved. Your own photos are never changed.</p>
+<p>This is a first version, so expect some rough edges. When something goes wrong, use <b>Report a problem</b> at the top right.</p>
+
+<h2>The first time: enter your OpenAI key</h2>
+<ol>
+  <li>Sign in at platform.openai.com, open <b>API keys</b> and create a key. It starts with <b>sk-</b>. Copy it, because OpenAI shows it only once.</li>
+  <li>Paste it in <b>Settings</b> and press <b>Save key</b>. It is kept in this Mac's keychain.</li>
+  <li>The OpenAI account needs credit. <b>See OpenAI credit</b> on the Photos tab opens the page where you can check it or add more.</li>
+</ol>
+
+<h2>Edit photos</h2>
+<ol>
+  <li>On the <b>Photos</b> tab, press <b>Add photos</b>. Start with one or two.</li>
+  <li>Choose the folder for approved photos, and the most this group of photos may cost. One photo costs about $0.12.</li>
+  <li>Press <b>Start</b>. The app shows the expected cost and sends nothing until you press <b>Send photos</b>.</li>
+  <li>When the photos are done, the <b>Review</b> tab opens.</li>
+</ol>
+<p>You can close the app at any time. It finishes the photos it has already sent, and next time it carries on without paying for them again.</p>
+
+<h2>Review each photo</h2>
+<p>The light and background should look different. The jewelry should not. Zoom in and compare:</p>
+<ul>
+  <li><b>Chains:</b> same path and length, with no extra chain. The app does not notice things the AI adds. It once turned the slits in a display card into chain.</li>
+  <li><b>Stones:</b> same color, shape and number. The app cannot judge the color of clear or very pale stones.</li>
+  <li><b>Metal:</b> same texture, prongs, edges and overall shape.</li>
+</ul>
+<p>Red boxes mark places that may have changed. Some are false alarms, and some changes get no box, so look over the whole piece. Tiny differences in facets and in blurry chain links are normal.</p>
+<ul>
+  <li><b>Approve</b> saves the finished photo in your folder.</li>
+  <li><b>Redo</b> asks for another try. Type what was wrong first, since the AI is told. Then press <b>Start</b> on the Photos tab. Each try costs the same again.</li>
+  <li><b>Reject</b> means you don't want to use it.</li>
+</ul>
+
+<h2>Spending limits</h2>
+<p>The limit on the Photos tab is for one press of Start. The overall limit in <b>Settings</b> covers everything spent so far, including the earlier test photos. When it is used up, you can raise it there.</p>
+
+<h2>If something goes wrong</h2>
+<p>Press <b>Report a problem</b>, say what happened and pick the photo. The app saves one file in Pictures, in the folder "Jewelry Photos reports", and shows it in Finder. Send that file to whoever is helping you. It never contains your key.</p>
+
+<h2>On another Mac</h2>
+<p>The app opens normally on the Mac it was made on. Another Mac needs an Apple chip (M1 or newer) and will refuse to open it the first time. Go to System Settings, then Privacy &amp; Security, scroll down and press <b>Open Anyway</b>. Your key, photos and settings do not move with the app.</p>
+</main>
+</html>

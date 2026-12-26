@@ -1,12 +1,12 @@
 """These tests use a fake client and never contact OpenAI or open a window."""
 
 import json
-import shutil
 import tempfile
 import time
 import unittest
 import urllib.error
 import urllib.request
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -20,14 +20,13 @@ class AppTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        for name in ("settings.toml", "prompt.md"):
-            shutil.copy(app.ROOT / name, self.root / name)
         self.photo = self.root / "ring.png"
         self.photo.write_bytes(picture())
         self.client = FakeClient()
         for target, name, value in (
             (app, "load_key", lambda: "sk-fake"),
             (app, "describe_key", lambda: ""),
+            (app, "REPORTS", self.root / "reports"),
             (app, "openai", SimpleNamespace(OpenAI=lambda **_: self.client)),
             (batch, "compare", lambda *_: ({"score": 0, "growth": 0, "spots": []},)),
         ):
@@ -37,7 +36,7 @@ class AppTest(unittest.TestCase):
         self.open()
 
     def open(self):
-        self.app = app.App(self.root)
+        self.app = app.App(app.ROOT, self.root)
         self.app.do_save(output=str(self.root / "out"))
         self.address = app.serve(self.app)
 
@@ -94,6 +93,36 @@ class AppTest(unittest.TestCase):
         (self.root / "work/spending.jsonl").write_text('{"usd": 4.95}\n')
         self.assertIn("overall limit", self.ask("do/start", {})[1]["error"])
         self.assertEqual(self.client.calls, 0)
+        self.assertEqual(self.ask("do/save", {"cap": "lots"})[0], 400)
+        self.assertEqual(self.ask("do/save", {"cap": "$20"})[1]["cap"], 20)
+        self.open()  # the new limit is remembered
+        self.app.add_paths([str(self.photo)])
+        self.assertEqual(self.finish(), ["To review"])
+
+    def report(self, **details):
+        with mock.patch.object(app.subprocess, "run"):  # do not open Finder
+            self.assertEqual(self.ask("do/report", details)[0], 200)
+        (path,) = (self.root / "reports").iterdir()
+        with zipfile.ZipFile(path) as file:
+            return {name: file.read(name) for name in file.namelist()}
+
+    def test_report_has_the_photo_and_errors_but_no_key(self):
+        self.app.add_paths([str(self.photo)])
+        self.finish()
+        self.app.update("ring", batch.FAILED, "bad key sk-abc_DEF-123")
+        files = self.report(note="Stone changed, sk-proj-456", photo="ring")
+        for name in ("prepared/ring.png", "standardized/ring.png", "ring/v1.png", "ring/v1.json"):
+            self.assertIn(name, files)
+        details = json.loads(files["report.json"])
+        self.assertIn("Stone changed", details["note"])
+        self.assertIn("bad key", details["errors"][0]["error"])
+        self.assertFalse([name for name, data in files.items() if b"sk-" in data and name.endswith("json")])
+
+    def test_report_without_a_photo_or_with_an_unprepared_one(self):
+        self.assertEqual(list(self.report(note="It looks odd")), ["report.json"])
+        (next((self.root / "reports").iterdir())).unlink()
+        self.app.add_paths([str(self.photo)])
+        self.assertIn(b"PNG", self.report(note="", photo="ring")[f"{self.root.name}/ring.png"])
 
 
 if __name__ == "__main__":

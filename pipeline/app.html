@@ -13,7 +13,10 @@
   nav button[aria-selected=true] { background: var(--paper); border-color: var(--line); font-weight: 600; }
   section { min-height: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
   section[hidden] { display: none; }
-  #review { padding: 0; }
+  #review, #guide { padding: 0; }
+  #report { margin-left: auto; text-decoration: underline; }
+  #problemnote { width: 100%; margin: 6px 0 12px; }
+  #reportphoto { max-width: 100%; }
   iframe { flex: 1; border: 0; }
   button.plain, dialog button { padding: 7px 14px; border: 1px solid #888; border-radius: 6px; background: #fff;
                color: var(--ink); font: inherit; cursor: pointer; white-space: nowrap; }
@@ -32,7 +35,7 @@
   td button { border: 0; background: none; color: var(--quiet); font: inherit; text-decoration: underline; cursor: pointer; }
   .Failed, .Redo { color: #a03c00; } .Approved { color: #17692f; }
   input, select, textarea { padding: 7px; border: 1px solid #888; border-radius: 6px; font: inherit; background: #fff; }
-  #limit { width: 80px; }
+  #limit, #cap { width: 80px; }
   textarea { flex: 1; min-height: 120px; width: 100%; resize: none; }
   label { font-weight: 600; }
   #error { color: #a32020; }
@@ -43,6 +46,8 @@
   <button role="tab" data-tab="photos">1. Photos</button>
   <button role="tab" data-tab="review">2. Review <span id="waiting"></span></button>
   <button role="tab" data-tab="settings">Settings</button>
+  <button role="tab" data-tab="guide">Guide</button>
+  <button id="report">Report a problem…</button>
 </nav>
 <section id="photos">
   <div class="row">
@@ -65,10 +70,13 @@
   </div>
 </section>
 <section id="review" hidden></section>
+<section id="guide" hidden><iframe title="Guide" src="/guide"></iframe></section>
 <section id="settings" hidden>
   <div class="row"><label for="key">OpenAI API key</label><input id="key" type="password" class="grow" autocomplete="off">
     <button class="plain" id="savekey">Save key</button></div>
   <span id="keystatus" class="quiet"></span>
+  <div class="row"><label for="cap">Overall spending limit (US$)</label><input id="cap" inputmode="decimal">
+    <span class="quiet">Nothing more is sent once all photos together have cost this much.</span></div>
   <div class="row"><label for="model">AI model</label><select id="model"></select></div>
   <label for="prompt">Instructions for the AI</label>
   <textarea id="prompt"></textarea>
@@ -79,6 +87,13 @@
   <p id="question"></p>
   <div class="row"><button class="main" id="yes">Send photos</button><button id="no">Cancel</button></div>
 </dialog>
+<dialog id="reporting">
+  <label for="problemnote">What went wrong?</label>
+  <textarea id="problemnote"></textarea>
+  <p><label for="reportphoto">Which photo?</label> <select id="reportphoto"></select></p>
+  <p class="quiet">This saves one file on this Mac and shows it in Finder. Nothing is sent. The file has your note, the photo before and after, your settings and recent errors, but not your API key.</p>
+  <div class="row"><button class="main" id="savereport">Save report</button><button id="noreport">Cancel</button></div>
+</dialog>
 <dialog id="problem"><p id="error" role="alert"></p><button id="ok">OK</button></dialog>
 <script>
 const $ = id => document.getElementById(id);
@@ -87,7 +102,7 @@ let state = null, wasRunning = false, tab = "photos", shownList = "", reviewed =
 function openTab(name) {
   tab = name;
   for (const button of document.querySelectorAll("[data-tab]")) button.setAttribute("aria-selected", button.dataset.tab === name);
-  for (const id of ["photos", "review", "settings"]) $(id).hidden = id !== name;
+  for (const id of ["photos", "review", "settings", "guide"]) $(id).hidden = id !== name;
   if (name === "review") loadReview();
 }
 // Load the review page again only when there are new results, to keep the user's place.
@@ -182,6 +197,17 @@ $("stop").onclick = () => act("stop");
 $("yes").onclick = () => { $("confirm").close(); act("start"); };
 $("no").onclick = () => $("confirm").close();
 $("ok").onclick = () => $("problem").close();
+$("report").onclick = () => {
+  $("reportphoto").replaceChildren(new Option("No particular photo", ""), ...state.all_photos.map(name => new Option(name, name)));
+  $("reporting").showModal();
+};
+$("noreport").onclick = () => $("reporting").close();
+$("savereport").onclick = async () => {
+  if (!await act("report", { note: $("problemnote").value, photo: $("reportphoto").value })) return;
+  $("problemnote").value = "";
+  $("reporting").close();
+};
+$("cap").onchange = async () => { if (!await act("save", { cap: $("cap").value })) $("cap").value = state.cap.toFixed(2); };
 $("limit").onchange = () => act("save", { limit: $("limit").value });
 $("model").onchange = () => act("save", { model: $("model").value });
 $("prompt").onchange = () => act("save", { prompt: $("prompt").value });
@@ -189,9 +215,10 @@ $("savekey").onclick = async () => { if (await act("save_key", { key: $("key").v
 $("restore").onclick = () => { $("prompt").value = state.default_prompt; act("save", { prompt: state.default_prompt }); };
 refresh().then(() => {
   $("limit").value = state.limit;
+  $("cap").value = state.cap.toFixed(2);
   $("prompt").value = state.prompt;
   $("model").replaceChildren(...state.models.map(name => new Option(name, name, false, name === state.model)));
-  openTab("photos");
+  openTab(state.key === "No key yet." ? "guide" : "photos");  // a new user starts with the guide
   setInterval(refresh, 1000);
 });
 </script>

@@ -28,3 +28,6 @@ __pycache__/
 # Local
 .DS_Store
 .claude/settings.local.json
+
+# Packaged app
+/build/

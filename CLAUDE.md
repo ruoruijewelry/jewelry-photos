@@ -4,17 +4,18 @@ Turns photos of handmade jewelry into consistent product photos on pure white wi
 improved lighting. Hundreds of photos; the user approves the results.
 
 ## Status
-**Goal now: finish the prototype app and hand it to the user's girlfriend. She does the
-testing and reports problems.** Follow "Hand-off" in `docs/plan.md`.
+**Goal now: fix what the user's girlfriend reports.** She tests the app, version 0.1, on this
+Mac, which is her computer. It is installed as `/Applications/Jewelry Photos.app`. See
+"Current focus" in `docs/plan.md`.
 
-The app (`pipeline/app.py`) works on this Mac from this folder. The user does not want more
-test rounds, photo analysis or pilot review first. Run the automated tests, check once that
-the packaged app opens, and hand it over. Do not ask the user to test features one by one.
-Tell them plainly what is untested: no real paid photo has gone through the app, and its file
-and folder pickers have not been tried.
+Her problem reports are zips in `~/Pictures/Jewelry Photos reports`. The user does not want
+more test rounds, photo analysis or pilot review first, and should not be asked to test
+features one by one. Untested: a real paid photo, the file and folder pickers, and saving a
+key in the installed app.
 
-Spent so far: $1.93 of the $5 cap. `work/spending.jsonl` and `work/app/spending.jsonl` have
-the live totals and share the cap.
+Spent before the hand-off: $1.93 of the $5 cap. The installed app started from a copy of that
+total and keeps its own (see Files), so it and the command-line tools no longer see each
+other's new spending. Its cap is in its Settings; the tools' cap is in `settings.toml`.
 
 ## Working with the user
 - One step at a time. The user checks the results before the next step starts.
@@ -36,6 +37,8 @@ the live totals and share the cap.
 
 ## Commands
 - The app: `.venv/bin/python -m pipeline.app`, or double-click `Jewelry Photos.command`
+- Build the packaged app: `./build_app.sh`, then replace the copy in `/Applications`. Raise
+  `VERSION` in `pipeline/app.py` first.
 - Prepare photos: `.venv/bin/python -m pipeline.prepare [--from examples/before]`
 - Edit photos (**paid** with `--pay`): `.venv/bin/python -m pipeline.edit "<name>" --pay`
 - Standardize edits (free): `.venv/bin/python -m pipeline.standardize ["<name>"]`
@@ -64,6 +67,8 @@ For several paid edits, run one process per photo at the same time; each takes a
   chose a single window over mixing browser and desktop.
 - `work/app/`: the app's own photos, laid out like `work/`, plus `choices.json` (its settings).
   Approved photos go to the folder picked in the app, and existing files are never replaced.
+- `~/Library/Application Support/Jewelry Photos/work/`: the installed app's photos, settings,
+  spending and `app/errors.jsonl`. These are her real data; never delete them.
 - `originals/` is for the user's full set (empty so far), `review/` for sheets to check,
   `final/` for approved photos only.
 - Photos and these folders are not in git, so they exist only on this Mac.
