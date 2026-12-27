@@ -1,8 +1,8 @@
 """The desktop app: add photos, press Start, then review them, all in one window.
 
-    .venv/bin/python -m pipeline.app        (or double-click "Jewelry Photos.command")
+    .venv/bin/python -m pipeline.app        (or double-click "Batch AI Photo Editor.command")
     .venv/bin/python -m pipeline.app --check    test that everything it needs is there
-    ./build_app.sh                          make the packaged app
+    ./build_app.sh                          make the packaged app and its installer
 
 Nothing is sent until the user confirms the expected cost. Only approved photos are saved
 to the user's folder. The window shows app.html, served to this Mac only; its Review tab
@@ -13,6 +13,7 @@ from this project.
 import json
 import platform
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -36,15 +37,17 @@ from pipeline.edit import read_key
 from pipeline.prepare import ADOBE_RGB, PHOTO_TYPES, find_jewelry
 from pipeline.standardize import newest, standardize
 
-VERSION = "0.1"  # shown in problem reports; raise it for every build
+VERSION = "0.2"  # shown in problem reports; raise it for every build
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGED = getattr(sys, "frozen", False)
-DATA = Path.home() / "Library/Application Support/Jewelry Photos" if PACKAGED else ROOT
-REPORTS = Path.home() / "Pictures/Jewelry Photos reports"
+DATA = Path.home() / "Library/Application Support/Batch AI Photo Editor" if PACKAGED else ROOT
+OLD_DATA = Path.home() / "Library/Application Support/Jewelry Photos"  # the name before 0.2
+REPORTS = Path.home() / "Pictures/Batch AI Photo Editor reports"
 PAGE = Path(__file__).with_name("app.html")
 GUIDE = Path(__file__).with_name("guide.html")
 KEY_FILE = ROOT / ".api_openai"  # used by the command-line tools
-KEYCHAIN_ITEM = "Jewelry Photos OpenAI key"
+KEYCHAIN_ITEM = "Batch AI Photo Editor OpenAI key"
+OLD_KEYCHAIN_ITEM = "Jewelry Photos OpenAI key"
 BILLING_PAGE = "https://platform.openai.com/settings/organization/billing/overview"
 # All of these cost the same per token (OpenAI pricing page, Dec 2026).
 MODELS = [
@@ -66,17 +69,31 @@ def save_key(key):
 
 
 def key_in_keychain():
-    command = ["security", "find-generic-password", "-a", "openai", "-s", KEYCHAIN_ITEM]
-    return subprocess.run(command, capture_output=True).returncode == 0
+    for item in (KEYCHAIN_ITEM, OLD_KEYCHAIN_ITEM):
+        command = ["security", "find-generic-password", "-a", "openai", "-s", item]
+        if subprocess.run(command, capture_output=True).returncode == 0:
+            return True
+    return False
 
 
 def load_key():
     """The key entered in the app, otherwise the command-line tools' key, otherwise None."""
-    command = ["security", "find-generic-password", "-a", "openai", "-s", KEYCHAIN_ITEM, "-w"]
-    found = subprocess.run(command, capture_output=True, text=True)
-    if found.returncode == 0:
-        return found.stdout.strip()
+    for item in (KEYCHAIN_ITEM, OLD_KEYCHAIN_ITEM):
+        command = ["security", "find-generic-password", "-a", "openai", "-s", item, "-w"]
+        found = subprocess.run(command, capture_output=True, text=True)
+        if found.returncode == 0:
+            return found.stdout.strip()
     return read_key(KEY_FILE) if KEY_FILE.exists() else None
+
+
+def bring_old_data(old, new):
+    """Copy photos, settings and spending saved under the app's old name. The old ones stay."""
+    if new.exists() or not old.exists():
+        return
+    partial = new.with_name(new.name + ".partial")  # so an interrupted copy is not mistaken for a full one
+    shutil.rmtree(partial, ignore_errors=True)
+    shutil.copytree(old, partial)
+    partial.rename(new)
 
 
 def dollars(text):
@@ -403,8 +420,10 @@ def check():
 def main():
     if "--check" in sys.argv:
         return check()
+    if PACKAGED:
+        bring_old_data(OLD_DATA, DATA)
     app = App(ROOT, DATA)
-    app.window = webview.create_window("Jewelry Photos", serve(app), width=1200, height=820, min_size=(860, 600))
+    app.window = webview.create_window("Batch AI Photo Editor", serve(app), width=1200, height=820, min_size=(860, 600))
     app.window.events.closing += app.closing
     webview.start()
 

@@ -16,6 +16,8 @@ from tests.test_batch import FakeClient, picture
 
 
 class AppTest(unittest.TestCase):
+    load_key = staticmethod(app.load_key)  # the real one; setUp replaces it
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -74,6 +76,28 @@ class AppTest(unittest.TestCase):
         self.assertTrue((self.root / "out/ring.png").exists())
         self.assertEqual(self.finish(), ["Approved"])  # nothing left, so nothing is sent
         self.assertEqual(self.client.calls, 2)
+
+    def test_data_saved_under_the_old_name_is_copied_once(self):
+        old, new = self.root / "old", self.root / "new"
+        app.bring_old_data(old, new)  # a new user has nothing to copy
+        self.assertFalse(new.exists())
+        (old / "work").mkdir(parents=True)
+        (old / "work/spending.jsonl").write_text("first")
+        app.bring_old_data(old, new)
+        self.assertEqual((new / "work/spending.jsonl").read_text(), "first")
+        (new / "work/spending.jsonl").write_text("second")
+        app.bring_old_data(old, new)
+        self.assertEqual((new / "work/spending.jsonl").read_text(), "second")
+        self.assertEqual((old / "work/spending.jsonl").read_text(), "first")
+
+    def test_key_saved_under_the_old_name_is_found(self):
+        def security(command, **_):
+            found = app.OLD_KEYCHAIN_ITEM in command
+            return SimpleNamespace(returncode=0 if found else 44, stdout="sk-old\n" if found else "")
+
+        with mock.patch.object(app.subprocess, "run", security):
+            self.assertTrue(app.key_in_keychain())
+            self.assertEqual(self.load_key(), "sk-old")
 
     def test_other_websites_cannot_start_paid_work(self):
         self.app.add_paths([str(self.photo)])
