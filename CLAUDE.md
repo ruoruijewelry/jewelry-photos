@@ -4,13 +4,13 @@ Turns photos of handmade jewelry into consistent product photos on pure white wi
 improved lighting. Hundreds of photos; the user approves the results.
 
 ## Status
-**Goal now: fix what the user's girlfriend reports.** She tests the app, version 0.1, on this
-Mac, which is her computer. It is installed as `/Applications/Jewelry Photos.app`. See
+**Goal now: fix what the user's girlfriend reports.** She tests the app, version 0.2, on this
+Mac, which is her computer. It is installed as `/Applications/Batch AI Photo Editor.app`. See
 "Current focus" in `docs/plan.md`.
 
-The app is now named **Batch AI Photo Editor**, from version 0.2. Her installed copy is still 0.1
-under the old name until it is replaced. On first opening, 0.2 copies the old data folder and
-finds the old key; the old folder stays.
+Version 0.1 was named Jewelry Photos. Version 0.2 was installed and published on GitHub on
+Dec 27, 2026. It copied the old data folder, which stays as a backup, and still finds the key
+saved under the old name.
 
 Her problem reports are zips in `~/Pictures/Jewelry Photos reports` (0.1) or
 `~/Pictures/Batch AI Photo Editor reports` (0.2 on). The user does not want

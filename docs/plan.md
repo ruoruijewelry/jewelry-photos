@@ -22,7 +22,7 @@ Not edited yet: Hammered Silver Amber Teardrop Earrings, Silver and Amber Drop E
 ## Current focus: her feedback
 The app was handed over on Dec 26, 2026 as version 0.1. Her computer is this Mac, so no Windows version is needed.
 
-- `./build_app.sh` makes the app and its installer. Version 0.1 is installed as `/Applications/Jewelry Photos.app`; 0.2 is renamed Batch AI Photo Editor. It needs neither Python nor this folder.
+- `./build_app.sh` makes the app and its installer. Version 0.2 is installed as `/Applications/Batch AI Photo Editor.app` and published on GitHub; 0.1 was named Jewelry Photos. It needs neither Python nor this folder.
 - Settings has the overall spending cap. It started at $5, with the $1.93 already spent counted.
 - "Report a problem" saves one zip in `~/Pictures`, in the folder "Batch AI Photo Editor reports" ("Jewelry Photos reports" in 0.1): her note, the photo before and after, settings and recent errors, never the key.
 - The guide is the app's Guide tab (`pipeline/guide.html`). It opens first until a key is saved.
